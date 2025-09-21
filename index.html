@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Flores para Sam</title>
+  <style>
+    body {
+      margin: 0;
+      background: black;
+      overflow: hidden;
+      font-family: 'Arial Rounded MT Bold', sans-serif;
+      color: white;
+    }
+
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    #message {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 2.2em;
+      text-align: center;
+      color: white;
+      opacity: 0;
+      z-index: 10;
+      text-shadow: 0 0 12px #ffd700, 0 0 24px #ff8c00;
+      animation: showMessage 2s ease forwards;
+      animation-delay: 3s;
+    }
+
+    @keyframes showMessage {
+      to { opacity: 1; }
+    }
+
+    #teamo {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 5em;
+      font-weight: bold;
+      color: #ff4444;
+      text-shadow: 0 0 20px #fff, 0 0 40px #ff0, 0 0 80px #f80;
+      opacity: 0;
+      z-index: 20;
+      transition: opacity 2s ease;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  <div id="message">
+    🌻 Sam, mi niño bonito, feliz día.<br>
+    Te quiero como no tienes idea,<br>
+    eres mi luz, mi motivo, mi calma.<br>
+    Nunca dejes de sonreír. 💛
+  </div>
+  <div id="teamo">TE AMO</div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    class Sunflower {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.targetX = x;
+        this.targetY = y;
+        this.size = 60;
+      }
+
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+
+        // pétalos
+        for (let i = 0; i < 20; i++) {
+          ctx.rotate((Math.PI * 2) / 20);
+          ctx.beginPath();
+          const grad = ctx.createRadialGradient(0, 30, 5, 0, 30, 30);
+          grad.addColorStop(0, "#ffd700");
+          grad.addColorStop(1, "#ff8c00");
+          ctx.fillStyle = grad;
+          ctx.ellipse(0, 30, 12, 30, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // centro
+        ctx.beginPath();
+        const gradCenter = ctx.createRadialGradient(0, 0, 5, 0, 0, 25);
+        gradCenter.addColorStop(0, "#6a3a1a");
+        gradCenter.addColorStop(1, "#2e1a0b");
+        ctx.fillStyle = gradCenter;
+        ctx.arc(0, 0, 25, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      update() {
+        this.x += (this.targetX - this.x) * 0.05;
+        this.y += (this.targetY - this.y) * 0.05;
+        this.draw();
+      }
+    }
+
+    const flowers = [];
+    const numFlowers = 25;
+    for (let i = 0; i < numFlowers; i++) {
+      flowers.push(
+        new Sunflower(
+          Math.random() * canvas.width,
+          Math.random() * canvas.height
+        )
+      );
+    }
+
+    class Particle {
+      constructor(x, y, vx, vy, type="spark") {
+        this.x = x;
+        this.y = y;
+        this.vx = vx;
+        this.vy = vy;
+        this.alpha = 1;
+        this.type = type; // "spark" o "heart"
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.alpha -= 0.02;
+        this.draw();
+      }
+      draw() {
+        ctx.globalAlpha = this.alpha;
+        if (this.type === "spark") {
+          ctx.fillStyle = "yellow";
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = "red";
+          ctx.beginPath();
+          ctx.moveTo(this.x, this.y);
+          ctx.arc(this.x - 4, this.y - 4, 4, 0, Math.PI, true);
+          ctx.arc(this.x + 4, this.y - 4, 4, 0, Math.PI, true);
+          ctx.lineTo(this.x, this.y + 6);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    const particles = [];
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      flowers.forEach(f => f.update());
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update();
+        if (particles[i].alpha <= 0) particles.splice(i, 1);
+      }
+
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // formar ramo al centro
+    setTimeout(() => {
+      flowers.forEach(f => {
+        f.targetX = canvas.width / 2 + Math.random() * 200 - 100;
+        f.targetY = canvas.height / 2 + Math.random() * 200 - 100;
+      });
+    }, 3000);
+
+    // quitar mensaje y explotar
+    setTimeout(() => {
+      document.getElementById("message").style.opacity = 0;
+      explode();
+      setTimeout(() => {
+        document.getElementById("teamo").style.opacity = 1;
+      }, 2000);
+    }, 8000);
+
+    function explode() {
+      flowers.forEach(f => {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 10 + 4;
+        f.targetX = f.x + Math.cos(angle) * speed * 100;
+        f.targetY = f.y + Math.sin(angle) * speed * 100;
+      });
+
+      for (let i = 0; i < 80; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 5 + 2;
+        const type = Math.random() > 0.5 ? "heart" : "spark";
+        particles.push(
+          new Particle(
+            canvas.width / 2,
+            canvas.height / 2,
+            Math.cos(angle) * speed,
+            Math.sin(angle) * speed,
+            type
+          )
+        );
+      }
+    }
+  </script>
+</body>
+</html>
